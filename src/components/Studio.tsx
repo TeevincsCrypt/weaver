@@ -1,7 +1,9 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import * as api from "@/lib/client";
 import { LANGUAGES, languageOf, type LanguageCode } from "@/lib/languages";
+import * as library from "@/lib/library";
 import { LIMITS, type Narration, type Story } from "@/lib/types";
 import { AudioPlayer } from "./AudioPlayer";
 import { Recorder } from "./Recorder";
@@ -9,9 +11,7 @@ import { Recorder } from "./Recorder";
 const STEPS = ["Remember", "Read", "Listen", "Watch"] as const;
 type Busy = { label: string; note?: string; progress?: number };
 type Recording = { blob: Blob; url: string; seconds: number };
-const SAVED = "weaver-draft";
 const words = (s: string) => s.trim().split(/\s+/).filter(Boolean).length;
-const same = (a?: Story, b?: Story) => !!a && !!b && a.title === b.title && a.body === b.body && a.language === b.language;
 
 export function Studio() {
   const [step, setStep] = useState(0);
@@ -34,16 +34,41 @@ export function Studio() {
   const versions = useRef<Partial<Record<LanguageCode, Story>>>({});
   const heading = useRef<HTMLHeadingElement>(null);
 
+  // This story's place in My memories, and whether part of it couldn't be saved there.
+  const id = useRef<string | undefined>(undefined);
+  const [unsaved, setUnsaved] = useState(false);
+  const keep = (change: Partial<library.Memory>, file?: { kind: library.MediaKind; blob: Blob }) => {
+    if (id.current) void library.updateMemory(id.current, change, file).then((found) => { if (!found) setUnsaved(true); }, () => setUnsaved(true));
+  };
+  const keepNew = async (memory: string, story: Story) => {
+    id.current = undefined; setUnsaved(false);
+    try { id.current = await library.addMemory(memory, story); } catch { setUnsaved(true); }
+  };
+
   useEffect(() => {
-    try {
-      const d = JSON.parse(sessionStorage.getItem(SAVED) ?? "null");
-      if (!d) return;
-      setText(d.text ?? ""); if (d.text) setMode("write");
-      if (languageOf(d.language)) setLanguage(d.language);
-      if (d.story) { setStory(d.story); setMemory(d.memory ?? ""); setSpeaker(languageOf(d.story.language)!.voices[0].id); setStep(1); }
-    } catch { /* A damaged draft just means starting fresh. */ }
+    const d = library.readDraft();
+    if (!d) return;
+    setText(d.text ?? ""); if (d.text) setMode("write");
+    if (d.language && languageOf(d.language)) setLanguage(d.language);
+    if (!d.story || !languageOf(d.story.language)) return;
+    setStory(d.story); setMemory(d.memory ?? ""); setSpeaker(languageOf(d.story.language)!.voices[0].id); setStep(1);
+    id.current = d.id;
+    if (!d.id) { void keepNew(d.memory ?? "", d.story).then(() => library.writeDraft({ ...d, id: id.current })); return; }
+    // Bring back the reading and film too, if this story had them.
+    void (async () => {
+      const saved = await library.getMemory(d.id!);
+      if (!saved) { setUnsaved(true); return; }
+      const blob = saved.reading && (await library.getMedia(d.id!, "audio"));
+      if (!saved.reading || !blob) return;
+      const audio = await api.toBase64(blob);
+      const film = saved.film && saved.film.speaker === saved.reading.speaker && library.sameStory(saved.film.story, saved.reading.story) ? await library.getMedia(d.id!, "film") : undefined;
+      setNarration((n) => n ?? { ...saved.reading!, audio, url: URL.createObjectURL(blob) });
+      if (film) setFilm((f) => f ?? { blob: film, url: URL.createObjectURL(film) });
+      if (languageOf(saved.reading.story.language)?.code === d.story!.language) setSpeaker(saved.reading.speaker);
+      if (d.resume) setStep((n) => (n === 1 ? 2 : n));
+    })().catch(() => { /* The story is still here; it can be read again. */ });
   }, []);
-  useEffect(() => { if (text || story) try { sessionStorage.setItem(SAVED, JSON.stringify({ text, language, memory, story })); } catch {} }, [text, language, memory, story]);
+  useEffect(() => { if (text || story) library.writeDraft({ id: id.current, text, language, memory, story }); }, [text, language, memory, story]);
   useEffect(() => () => abort.current?.abort(), []);
 
   const go = (n: number) => { setStep(n); setError(null); window.scrollTo({ top: 0 }); setTimeout(() => heading.current?.focus({ preventScroll: true })); };
@@ -74,13 +99,14 @@ export function Studio() {
       setBusy({ label: "Writing your story", note: said });
     }
     const r = await api.writeStory(said, language, signal);
+    await keepNew(r.cleaned, r.story);
     drop(); versions.current = { [language]: r.story };
     setMemory(r.cleaned); setStory(r.story); setSpeaker(languageOf(language)!.voices[0].id); go(1);
   });
 
   const rewrite = () => run({ label: "Writing it again" }, async (signal) => {
     const r = await api.writeStory(memory.trim(), story!.language, signal);
-    drop(); versions.current = { [r.story.language]: r.story }; setStory(r.story);
+    drop(); versions.current = { [r.story.language]: r.story }; setStory(r.story); keep({ story: r.story, memory: r.cleaned });
   });
 
   const [target, setTarget] = useState<LanguageCode | null>(null);
@@ -96,7 +122,13 @@ export function Studio() {
     }
     setBusy({ label: "Bulbul is reading your story", progress: 0 });
     const n = await api.narrate(s, speaker, (progress) => setBusy({ label: "Bulbul is reading your story", progress }), signal);
-    drop(); setNarration({ ...n, story: s, url: URL.createObjectURL(api.mp3Blob(n.audio)) });
+    const blob = api.mp3Blob(n.audio);
+    drop(); setNarration({ ...n, story: s, url: URL.createObjectURL(blob) });
+    setUnsaved(!id.current);
+    // Many stories pass through a home, so another scene makes a more telling picture.
+    const pick = n.scenes.find((x) => x.scene !== "home") ?? n.scenes[0];
+    const thumb = pick && (await library.drawThumb(pick.scene));
+    keep({ story: s, reading: library.readingOf(n, s), ...(thumb && { thumb }) }, { kind: "audio", blob });
   });
 
   const makeFilm = () => {
@@ -106,18 +138,19 @@ export function Studio() {
       const { audio, duration, captions, scenes, story: told } = narration!;
       const blob = await api.makeFilm(told, audio, { duration, captions, scenes }, (progress) => setBusy({ label: "Stitching your film", progress }), signal);
       setFilm({ blob, url: URL.createObjectURL(blob) });
+      keep({ film: { story: told, speaker: narration!.speaker } }, { kind: "film", blob });
     });
   };
 
-  const edit = (change: Partial<Story>) => { const s = { ...story!, ...change }; setStory(s); versions.current = { [s.language]: s }; };
+  const edit = (change: Partial<Story>) => { const s = { ...story!, ...change }; setStory(s); versions.current = { [s.language]: s }; keep({ story: s }); };
   const startOver = () => {
-    if (!window.confirm("Start a new story? This one will be cleared, so download anything you want to keep first.")) return;
+    if (unsaved && !window.confirm("Start a new story? This one couldn't be saved in My memories, so download anything you want to keep first.")) return;
     abort.current?.abort(); drop(); if (recording) URL.revokeObjectURL(recording.url);
     setRecording(null); setText(""); setMemory(""); setStory(null); setTarget(null); setMode("speak"); versions.current = {}; heard.current = null;
-    sessionStorage.removeItem(SAVED); setBusy(null); go(0);
+    library.clearDraft(); id.current = undefined; setUnsaved(false); setBusy(null); go(0);
   };
 
-  const fresh = narration && same(narration.story, story ?? undefined) && !target;
+  const fresh = narration && library.sameStory(narration.story, story) && !target;
   const reach = [true, !!story, !!story, !!fresh];
   const ready = mode === "speak" ? !!recording : text.trim().length >= LIMITS.memoryMin;
   const face = (code: string) => ({ fontFamily: `"${languageOf(code)!.font}", "Tiro Devanagari Hindi", serif` });
@@ -179,7 +212,7 @@ export function Studio() {
             <label htmlFor="body" className="sr-only">Story</label>
             <Grow id="body" value={story.body} max={LIMITS.storyMax} lang={story.language} style={face(story.language)} className="mt-6 text-xl leading-[1.75]" onChange={(v) => edit({ body: v })} />
           </div>
-          <p className="mt-3 text-base text-brown">{words(story.body)} words. Tap the title or story to edit.</p>
+          <p className="mt-3 text-base text-brown">{words(story.body)} words. Tap the title or story to edit. {unsaved ? "This browser couldn't save it in My memories." : "Saved in My memories on this device."}</p>
           <details className="mt-6 border-y-2 border-dashed border-sand py-3">
             <summary className="min-h-11 cursor-pointer py-2 font-medium">What you told us</summary>
             <label htmlFor="heard" className="block text-brown">If something was misheard, correct it here and have the story written again.</label>
@@ -242,7 +275,7 @@ export function Studio() {
             <div className="mt-8 grid items-center gap-8 sm:grid-cols-[minmax(0,20rem)_1fr] sm:gap-12">
               <video src={film.url} controls playsInline autoPlay className="aspect-[9/16] w-full rounded-[18px] bg-sand shadow-[0_24px_50px_-24px_rgb(43_39_36/.6)]" aria-label={`Film: ${story.title}`} />
               <div className="flex flex-col items-stretch gap-3 sm:items-start">
-                <p className="text-lg text-brown">Your film is ready. Download it to keep it: WEAVER doesn't store a copy.</p>
+                <p className="text-lg text-brown">{unsaved ? "Your film is ready, but this browser couldn't save all of it in My memories. Download it to keep it." : <>Your film is ready, and saved in <Link href="/memories" className="link">My memories</Link> on this device.</>}</p>
                 <a className="btn mt-2" href={film.url} download={api.fileName(story.title, "mp4")}>Download the film</a>
                 <Share blob={film.blob} title={story.title} />
                 <button type="button" className="btn-quiet !min-h-14" onClick={() => go(1)}>Back to the story</button>
@@ -300,14 +333,14 @@ function Working({ label, note, progress, onCancel }: Busy & { onCancel: () => v
   );
 }
 
-function Share({ blob, title }: { blob: Blob; title: string }) {
+export function Share({ blob, title }: { blob: Blob; title: string }) {
   const file = new File([blob], api.fileName(title, "mp4"), { type: "video/mp4" });
   if (!navigator.canShare?.({ files: [file] })) return null;
   return <button type="button" className="btn-quiet !min-h-14" onClick={() => void navigator.share({ files: [file], title }).catch(() => {})}>Send to family</button>;
 }
 
 const MOMENTS: Record<string, string> = { happy: "a happy moment", sad: "a sad one", whisper: "a whisper", sigh: "a sigh", laugh: "a laugh" };
-function performed(emotions: string[]) {
+export function performed(emotions: string[]) {
   const m = [...new Set(emotions)].flatMap((e) => MOMENTS[e] ?? []);
   if (!m.length) return "";
   if (m[0] === "a sad one") m[0] = "a sad moment";

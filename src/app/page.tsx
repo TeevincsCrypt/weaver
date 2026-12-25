@@ -1,13 +1,13 @@
 import Link from "next/link";
 import { DemoFilm } from "@/components/DemoFilm";
-import { Logo } from "@/components/Logo";
+import { Header } from "@/components/Header";
 import { LANGUAGES } from "@/lib/languages";
 import demo from "@/lib/demo.json";
 
 export default function Home() {
   return (
     <div className="mx-auto max-w-6xl px-5 sm:px-8">
-      <header className="py-5"><Logo /></header>
+      <Header />
 
       <main>
         <section className="grid items-center gap-10 pb-16 pt-4 md:grid-cols-[1.15fr_.85fr] md:gap-14 md:pb-24 md:pt-8">
@@ -36,7 +36,7 @@ export default function Home() {
               ["Remember", "Record a voice note or type it. Mix languages if that's how you talk."],
               ["Read", "See it written as a story. Change any word that isn't quite right."],
               ["Listen", "Pick a language and a voice, and hear it told with feeling."],
-              ["Watch", "Get a captioned film of your story to download and send."],
+              ["Watch", "Get a captioned film to send, and keep it in My memories."],
             ].map(([name, what]) => (
               <li key={name}>
                 <div className="thread text-terracotta" aria-hidden />

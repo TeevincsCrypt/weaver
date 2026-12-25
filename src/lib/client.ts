@@ -58,6 +58,11 @@ export async function makeFilm(story: Story, audio: string, timeline: Timeline, 
 }
 
 export const mp3Blob = (b64: string) => new Blob([Uint8Array.from(atob(b64), (c) => c.charCodeAt(0))], { type: "audio/mpeg" });
+export const toBase64 = (blob: Blob) => new Promise<string>((resolve, reject) => {
+  const r = new FileReader();
+  r.onload = () => resolve((r.result as string).split(",")[1]); r.onerror = () => reject(r.error);
+  r.readAsDataURL(blob);
+});
 export const fileName = (title: string, ext: string) => `${title.replace(/[\\/:*?"<>|.\s]+/g, " ").trim().replace(/ /g, "-") || "weaver-story"}.${ext}`;
 
 const RATE = 16000;

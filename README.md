@@ -25,6 +25,8 @@ Families run on small stories: the scooter, the last mango, the radio that no lo
 
 ![Recording, reading, listening and watching on a phone](docs/phone.jpg)
 
+5. **Keep.** Every story is saved in **My memories**, where you can read, replay, download, finish or delete it.
+
 The pictures are cloth appliqué that sews itself together in running stitch, after *kantha*, the embroidery that turned old saris into quilts and often told a family's stories.
 
 ## How it uses Sarvam
@@ -71,6 +73,7 @@ story + narration ─────────────────→ /api/vi
 - `src/lib/scenes.ts` holds the illustrations, `film.ts` composes each frame, and `render.ts` encodes it.
 - Long jobs stream their progress. The film follows in the same response, so there is no storage to manage.
 - Nothing is kept on the server. Temporary files are deleted after each film.
+- **My memories** (`src/lib/library.ts`) keeps stories, narrations and films in the browser's IndexedDB. They are private to that browser and need no account, but they don't follow you to another device, and clearing the browser's data deletes them.
 - The API key is only ever read on the server.
 
 ## Run it
