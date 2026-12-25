@@ -8,7 +8,7 @@ Built for the Sarvam AI Year-End Hackathon 2026. Main track: **Beta Testers (Bul
 
 ![The WEAVER home page](docs/home.jpg)
 
-- **Live app:** https://weaver-plum.vercel.app
+- **Live app:** https://tryweaver.vercel.app
 - **Demo video:** _add the demo link_
 - **Example film made with WEAVER:** [public/demo/film.mp4](public/demo/film.mp4)
 
