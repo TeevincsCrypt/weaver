@@ -21,7 +21,7 @@ export function wrap(c: Ctx, text: string, max: number): string[] {
   return lines;
 }
 /** Wraps to the same number of lines, but as evenly as possible. */
-function wrapEvenly(c: Ctx, text: string, max: number): string[] {
+export function wrapEvenly(c: Ctx, text: string, max: number): string[] {
   let best = wrap(c, text, max);
   for (let w = max - 20; w > max * 0.4 && best.length > 1; w -= 20) {
     const next = wrap(c, text, w);

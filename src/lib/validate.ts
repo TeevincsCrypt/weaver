@@ -1,4 +1,6 @@
+import { LAYOUTS, MOODS, type CoverDesign } from "./cover";
 import { languageOf } from "./languages";
+import { MOTIFS } from "./motifs";
 import { UserError } from "./server";
 import { LIMITS, SCENES, type Story, type Timeline } from "./types";
 
@@ -21,4 +23,9 @@ export function timeline(x: any): Timeline {
     && x.scenes.every((s: any) => SCENES.includes(s?.scene) && num(s.start) && num(s.end));
   if (!ok) throw new UserError("The narration timings are missing. Please make the narration again.");
   return { duration: x.duration, captions: x.captions, scenes: x.scenes };
+}
+export function cover(x: any): CoverDesign {
+  const ok = Object.hasOwn(MOTIFS, x?.main) && Object.hasOwn(MOODS, x.mood) && LAYOUTS.includes(x.layout) && Array.isArray(x.beside) && x.beside.length <= 2 && x.beside.every((b: any) => Object.hasOwn(MOTIFS, b));
+  if (!ok) throw new UserError("That cover can't be changed. Please make a new one.");
+  return { main: x.main, beside: x.beside, mood: x.mood, layout: x.layout };
 }

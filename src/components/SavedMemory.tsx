@@ -4,12 +4,13 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { fileName } from "@/lib/client";
 import { languageOf } from "@/lib/languages";
-import { deleteMemory, getMedia, getMemory, sameStory, writeDraft, type Memory } from "@/lib/library";
+import { deleteMemory, getMedia, getMemory, sameStory, updateMemory, writeDraft, type Memory } from "@/lib/library";
 import { AudioPlayer } from "./AudioPlayer";
+import { Cover } from "./Cover";
 import { madeOn, storyFont } from "./Library";
 import { performed, Share } from "./Studio";
 
-type Loaded = { m: Memory; audio?: string; film?: { blob: Blob; url: string } };
+type Loaded = { m: Memory; audio?: string; film?: { blob: Blob; url: string }; cover?: Blob };
 
 export function SavedMemory({ id }: { id: string }) {
   const router = useRouter();
@@ -24,8 +25,8 @@ export function SavedMemory({ id }: { id: string }) {
       if (gone) return;
       if (!m) { setIt("missing"); return; }
       // A damaged file shouldn't hide the story.
-      const [audio, film] = await Promise.all((["audio", "film"] as const).map((k) => getMedia(id, k).catch(() => undefined)));
-      if (!gone) setIt({ m, audio: audio && url(audio), film: film && { blob: film, url: url(film) } });
+      const [audio, film, cover] = await Promise.all((["audio", "film", "cover"] as const).map((k) => getMedia(id, k).catch(() => undefined)));
+      if (!gone) setIt({ m, audio: audio && url(audio), film: film && { blob: film, url: url(film) }, cover });
     })().catch(() => { if (!gone) setIt("failed"); });
     return () => { gone = true; urls.forEach((u) => URL.revokeObjectURL(u)); };
   }, [id]);
@@ -47,7 +48,7 @@ export function SavedMemory({ id }: { id: string }) {
 
   const carryOn = () => { writeDraft({ id, memory: m.memory, story, language: story.language, resume: true }); router.push("/create"); };
   const remove = async () => {
-    if (!window.confirm(`Delete “${story.title}”, with its narration and film? This can't be undone.`)) return;
+    if (!window.confirm(`Delete “${story.title}”, with its narration, film and cover? This can't be undone.`)) return;
     try { await deleteMemory(id); router.push("/memories"); } catch { setProblem("It couldn't be deleted. Please try again."); }
   };
 
@@ -87,8 +88,14 @@ export function SavedMemory({ id }: { id: string }) {
             <button type="button" className="btn-quiet !min-h-14 w-full sm:w-auto" onClick={carryOn}>{film && !older.length ? "Edit, or try another voice" : audio && !older.length ? "Make the film" : "Finish this story"}</button>
             <button type="button" className="link !text-rust" onClick={remove}>Delete this memory</button>
           </div>
-          {problem && <p role="alert" className="mt-4 text-rust">{problem}</p>}
         </div>
+      </div>
+      <div className="mt-14 border-t-2 border-dashed border-sand pt-12">
+        <Cover story={story} cover={m.cover} stored={it.cover} onChange={(cover, blob) => {
+          setIt((x) => (x && typeof x === "object" ? { ...x, m: { ...x.m, cover }, cover: blob } : x));
+          void updateMemory(id, { cover }, { kind: "cover", blob }).then((found) => setProblem(found ? "" : "This memory has been deleted, so the new cover wasn't saved."), () => setProblem("This browser couldn't save the new cover. Download it to keep it."));
+        }} />
+        {problem && <p role="alert" className="mt-4 text-rust">{problem}</p>}
       </div>
     </article>
   );

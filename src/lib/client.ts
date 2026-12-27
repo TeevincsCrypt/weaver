@@ -1,5 +1,6 @@
 "use client";
 import type { LanguageCode } from "./languages";
+import type { CoverDesign } from "./cover";
 import type { Narration, Story, Timeline } from "./types";
 
 const OFFLINE = "We couldn't reach WEAVER. Check your connection and try again.";
@@ -23,6 +24,9 @@ export const writeStory = async (memory: string, language: LanguageCode, signal?
   (await post("/api/story", { memory, language }, signal)).json();
 export const retell = async (story: Story, language: LanguageCode, signal?: AbortSignal): Promise<Story> =>
   (await (await post("/api/story", { story, language }, signal)).json()).story;
+
+export const designCover = async (story: Story, avoid?: CoverDesign, signal?: AbortSignal): Promise<CoverDesign> =>
+  (await (await post("/api/cover", { story, avoid }, signal)).json()).design;
 
 /** Reads progress lines. When a line carries `size`, the rest of the response is the file itself. */
 async function follow(res: Response, on: (e: any) => void): Promise<Blob | undefined> {

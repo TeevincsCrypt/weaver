@@ -1,6 +1,7 @@
 "use client";
 // My memories: every story, its narration and its film, kept in this browser's own IndexedDB. Nothing here is sent anywhere.
 import type { LanguageCode } from "./languages";
+import type { CoverDesign } from "./cover";
 import type { Narration, SceneName, Story, Timeline } from "./types";
 
 export type Reading = Timeline & { speaker: string; emotions: string[]; story: Story };
@@ -15,8 +16,11 @@ export type Memory = {
   film?: { story: Story; speaker: string };
   /** A small JPEG, as a data URL. */
   thumb?: string;
+  cover?: SavedCover;
 };
-export type MediaKind = "audio" | "film";
+/** The picture itself is in `media`. `title` and `language` are what it shows; `earlier` are designs to go back to, newest first. */
+export type SavedCover = { design: CoverDesign; title: string; language: LanguageCode; thumb: string; earlier: CoverDesign[] };
+export type MediaKind = "audio" | "film" | "cover";
 type Media = { type: string; bytes: ArrayBuffer };
 
 const mediaKey = (id: string, kind: MediaKind) => `${id}/${kind}`;

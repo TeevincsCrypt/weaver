@@ -6,6 +6,7 @@ import { LANGUAGES, languageOf, type LanguageCode } from "@/lib/languages";
 import * as library from "@/lib/library";
 import { LIMITS, type Narration, type Story } from "@/lib/types";
 import { AudioPlayer } from "./AudioPlayer";
+import { Cover } from "./Cover";
 import { Recorder } from "./Recorder";
 
 const STEPS = ["Remember", "Read", "Listen", "Watch"] as const;
@@ -37,11 +38,12 @@ export function Studio() {
   // This story's place in My memories, and whether part of it couldn't be saved there.
   const id = useRef<string | undefined>(undefined);
   const [unsaved, setUnsaved] = useState(false);
+  const [cover, setCover] = useState<{ saved: library.SavedCover; blob?: Blob } | null>(null);
   const keep = (change: Partial<library.Memory>, file?: { kind: library.MediaKind; blob: Blob }) => {
     if (id.current) void library.updateMemory(id.current, change, file).then((found) => { if (!found) setUnsaved(true); }, () => setUnsaved(true));
   };
   const keepNew = async (memory: string, story: Story) => {
-    id.current = undefined; setUnsaved(false);
+    id.current = undefined; setUnsaved(false); setCover(null);
     try { id.current = await library.addMemory(memory, story); } catch { setUnsaved(true); }
   };
 
@@ -58,6 +60,7 @@ export function Studio() {
     void (async () => {
       const saved = await library.getMemory(d.id!);
       if (!saved) { setUnsaved(true); return; }
+      if (saved.cover) { const blob = await library.getMedia(d.id!, "cover").catch(() => undefined); setCover((c) => c ?? { saved: saved.cover!, blob }); }
       const blob = saved.reading && (await library.getMedia(d.id!, "audio"));
       if (!saved.reading || !blob) return;
       const audio = await api.toBase64(blob);
@@ -147,12 +150,13 @@ export function Studio() {
     if (unsaved && !window.confirm("Start a new story? This one couldn't be saved in My memories, so download anything you want to keep first.")) return;
     abort.current?.abort(); drop(); if (recording) URL.revokeObjectURL(recording.url);
     setRecording(null); setText(""); setMemory(""); setStory(null); setTarget(null); setMode("speak"); versions.current = {}; heard.current = null;
-    library.clearDraft(); id.current = undefined; setUnsaved(false); setBusy(null); go(0);
+    library.clearDraft(); id.current = undefined; setUnsaved(false); setCover(null); setBusy(null); go(0);
   };
 
   const fresh = narration && library.sameStory(narration.story, story) && !target;
   const reach = [true, !!story, !!story, !!fresh];
   const ready = mode === "speak" ? !!recording : text.trim().length >= LIMITS.memoryMin;
+  const coverPanel = story && fresh && <Cover key={`${story.language}/${story.title}`} story={story} cover={cover?.saved} stored={cover?.blob} auto onChange={(saved, blob) => { setCover({ saved, blob }); keep({ cover: saved }, { kind: "cover", blob }); }} />;
   const face = (code: string) => ({ fontFamily: `"${languageOf(code)!.font}", "Tiro Devanagari Hindi", serif` });
   const h = "font-serif text-4xl leading-tight outline-none sm:text-5xl";
 
@@ -242,6 +246,7 @@ export function Studio() {
               </div>
             </div>
           )}
+          {fresh && <div className="mt-12">{coverPanel}</div>}
           {narration && !fresh && <p className="mt-4 text-lg text-brown">You've changed the story or its language since the last reading, so it needs a new one.</p>}
           {fresh && <h2 className="mt-12 font-serif text-3xl">Try another voice</h2>}
           <div className="mt-7 max-w-xs">
@@ -283,6 +288,7 @@ export function Studio() {
               </div>
             </div>
           )}
+          {film && <div className="mt-14 border-t-2 border-dashed border-sand pt-12">{coverPanel}</div>}
           {!film && <button type="button" className="link mt-6" onClick={() => go(2)}>Back to the narration</button>}
         </section>
       )}

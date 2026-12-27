@@ -18,14 +18,14 @@ export const C = {
 type Patch = { d: 0 | 1 | 2 | 3; fill: string; path: (c: Ctx) => void; stitch?: string; len?: number };
 type Scene = { sky: string; patches: Patch[]; live?: (c: Ctx, t: number) => void };
 
-const poly = (...p: number[]) => (c: Ctx) => {
+export const poly = (...p: number[]) => (c: Ctx) => {
   c.moveTo(p[0], p[1]);
   for (let i = 2; i < p.length; i += 2) c.lineTo(p[i], p[i + 1]);
   c.closePath();
 };
-const box = (x: number, y: number, w: number, h: number, r = 6) => (c: Ctx) => c.roundRect(x, y, w, h, r);
-const disc = (x: number, y: number, r: number) => (c: Ctx) => { c.moveTo(x + r, y); c.arc(x, y, r, 0, Math.PI * 2); };
-const oval = (x: number, y: number, a: number, b: number, rot = 0) => (c: Ctx) => {
+export const box = (x: number, y: number, w: number, h: number, r = 6) => (c: Ctx) => c.roundRect(x, y, w, h, r);
+export const disc = (x: number, y: number, r: number) => (c: Ctx) => { c.moveTo(x + r, y); c.arc(x, y, r, 0, Math.PI * 2); };
+export const oval = (x: number, y: number, a: number, b: number, rot = 0) => (c: Ctx) => {
   c.moveTo(x + a * Math.cos(rot), y + a * Math.sin(rot)); c.ellipse(x, y, a, b, rot, 0, Math.PI * 2);
 };
 /** Ground: a soft hill running off both edges and the bottom. */
@@ -37,11 +37,11 @@ const cloud = (x: number, y: number, s: number) => (c: Ctx) => {
   c.bezierCurveTo(x - 20 * s, y - 95 * s, x + 50 * s, y - 85 * s, x + 50 * s, y - 45 * s);
   c.bezierCurveTo(x + 100 * s, y - 60 * s, x + 115 * s, y, x + 85 * s, y); c.closePath();
 };
-const leaf = (x: number, y: number, s: number, rot: number) => (c: Ctx) => {
+export const leaf = (x: number, y: number, s: number, rot: number) => (c: Ctx) => {
   const p = (a: number, b: number): [number, number] => [x + (a * Math.cos(rot) - b * Math.sin(rot)) * s, y + (a * Math.sin(rot) + b * Math.cos(rot)) * s];
   c.moveTo(...p(0, 0)); c.quadraticCurveTo(...p(20, -16), ...p(52, 0)); c.quadraticCurveTo(...p(20, 16), ...p(0, 0)); c.closePath();
 };
-const pot = (x: number, y: number, s: number) => (c: Ctx) => {
+export const pot = (x: number, y: number, s: number) => (c: Ctx) => {
   c.moveTo(x - 46 * s, y - 92 * s); c.lineTo(x + 46 * s, y - 92 * s); c.lineTo(x + 34 * s, y - 72 * s);
   c.bezierCurveTo(x + 92 * s, y - 52 * s, x + 74 * s, y, x + 34 * s, y); c.lineTo(x - 34 * s, y);
   c.bezierCurveTo(x - 74 * s, y, x - 92 * s, y - 52 * s, x - 34 * s, y - 72 * s); c.closePath();
@@ -75,9 +75,9 @@ const birds = (c: Ctx, t: number, x: number, y: number, color: string) => {
   }
   c.restore();
 };
-const rnd = (i: number) => { const x = Math.sin(i * 127.1 + 11.7) * 43758.5453; return x - Math.floor(x); };
+export const rnd = (i: number) => { const x = Math.sin(i * 127.1 + 11.7) * 43758.5453; return x - Math.floor(x); };
 
-const many = <T,>(n: number, f: (i: number) => T) => Array.from({ length: n }, (_, i) => f(i));
+export const many = <T,>(n: number, f: (i: number) => T) => Array.from({ length: n }, (_, i) => f(i));
 
 export const SCENE_ART: Record<SceneName, Scene> = {
   home: { sky: "#EBCFA6", patches: [

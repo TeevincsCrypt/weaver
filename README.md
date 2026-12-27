@@ -25,7 +25,8 @@ Families run on small stories: the scooter, the last mango, the radio that no lo
 
 ![Recording, reading, listening and watching on a phone](docs/phone.jpg)
 
-5. **Keep.** Every story is saved in **My memories**, where you can read, replay, download, finish or delete it.
+5. **Give it a cover.** Every narrated story gets cover art made from the things in it. Download it, or ask for a different one.
+6. **Keep.** Every story is saved in **My memories**, where you can read, replay, download, finish or delete it.
 
 The pictures are cloth appliqué that sews itself together in running stitch, after *kantha*, the embroidery that turned old saris into quilts and often told a family's stories.
 
@@ -34,7 +35,7 @@ The pictures are cloth appliqué that sews itself together in running stitch, af
 | Product | Model | Used for |
 | --- | --- | --- |
 | Saaras | `saaras:v4` | Transcribes recordings (code-mixed, language detected). It also listens to the finished narration to get word timings for the captions. |
-| Sarvam 105B | `sarvam-105b` | Cleans up the memory, writes the story, checks it against the memory, retells it in other languages, and directs the emotion and picture for each passage. |
+| Sarvam 105B | `sarvam-105b` | Cleans up the memory, writes the story, checks it against the memory, retells it in other languages, directs the emotion and picture for each passage, and chooses what goes on the cover. |
 | Bulbul v4 Pro | `bulbul:v4-pro` | Every narration. There is no fallback to another model. |
 
 **Content Studio** offers dubbing, voice cloning, speech and transcription, but no API that renders a video from a story. WEAVER therefore draws and encodes its own films.
@@ -67,13 +68,15 @@ record → 16 kHz WAV pieces (<30 s) → /api/transcribe ───────�
 memory ────────────────────────────→ /api/story ────────────────────→ Sarvam 105B
 story + voice ─────────────────────→ /api/narrate ──────────────────→ 105B, Bulbul v4 Pro, Saaras v4
 story + narration ─────────────────→ /api/video: canvas frames → ffmpeg → MP4
+story → cover drawn in the browser ← /api/cover ─────────────────────→ Sarvam 105B
 ```
 
 - Next.js 16, React 19, TypeScript and Tailwind CSS 4.
 - `src/lib/scenes.ts` holds the illustrations, `film.ts` composes each frame, and `render.ts` encodes it.
 - Long jobs stream their progress. The film follows in the same response, so there is no storage to manage.
 - Nothing is kept on the server. Temporary files are deleted after each film.
-- **My memories** (`src/lib/library.ts`) keeps stories, narrations and films in the browser's IndexedDB. They are private to that browser and need no account, but they don't follow you to another device, and clearing the browser's data deletes them.
+- **Covers** are drawn by WEAVER, not by an image model. Sarvam 105B lists the things a story names, and `art.ts` keeps only those whose words really appear in it. `cover.ts` then sews them together from the 40 cloth objects in `motifs.ts`.
+- **My memories** (`src/lib/library.ts`) keeps stories, narrations, films and covers in the browser's IndexedDB. They are private to that browser and need no account, but they don't follow you to another device, and clearing the browser's data deletes them.
 - The API key is only ever read on the server.
 
 ## Run it

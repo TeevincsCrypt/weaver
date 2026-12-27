@@ -45,9 +45,9 @@ export function Library() {
 function Card({ m }: { m: Memory }) {
   return (
     <Link href={`/memories/${m.id}`} className="patch group flex h-full flex-col p-5 transition-transform duration-200 hover:-translate-y-1">
-      <span className="block aspect-square overflow-hidden rounded-md bg-ivory">
-        {m.thumb
-          ? <img src={m.thumb} alt="" className="h-full w-full object-cover" />
+      <span className="block aspect-[4/5] overflow-hidden rounded-md bg-ivory">
+        {m.cover?.thumb ?? m.thumb
+          ? <img src={m.cover?.thumb ?? m.thumb} alt="" className="h-full w-full object-cover" />
           : <span className="grid h-full place-items-center p-8 text-center font-serif text-2xl leading-relaxed text-brown" lang={m.story.language} style={storyFont(m.story.language)}><span className="line-clamp-5">{m.story.body}</span></span>}
       </span>
       <span lang={m.story.language} style={storyFont(m.story.language)} className="mt-4 line-clamp-3 px-1 text-2xl leading-snug">{m.story.title}</span>
