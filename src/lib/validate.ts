@@ -2,6 +2,7 @@ import { LAYOUTS, MOODS, type CoverDesign } from "./cover";
 import { languageOf } from "./languages";
 import { MOTIFS } from "./motifs";
 import { UserError } from "./server";
+import { styleOf } from "./styles";
 import { LIMITS, SCENES, type Story, type Timeline } from "./types";
 
 export function language(code: unknown) {
@@ -9,12 +10,18 @@ export function language(code: unknown) {
   if (!l) throw new UserError("Please choose one of the listed languages.");
   return l;
 }
+export function style(id: unknown) {
+  const s = styleOf(id);
+  if (!s) throw new UserError("Please choose one of the storytelling styles.");
+  return s.id;
+}
 export function story(x: any): Story {
   const title = typeof x?.title === "string" ? x.title.trim() : "", body = typeof x?.body === "string" ? x.body.trim() : "";
   if (!title || !body) throw new UserError("The story needs a title and some text.");
   if (title.length > LIMITS.titleMax) throw new UserError("That title is too long.");
   if (body.length > LIMITS.storyMax) throw new UserError("That story is too long to narrate. Try trimming it to about 250 words.");
-  return { language: language(x.language).code, title, body };
+  const style = styleOf(x.style)?.id;
+  return { language: language(x.language).code, ...(style && { style }), title, body };
 }
 const num = (n: unknown) => typeof n === "number" && Number.isFinite(n) && n >= 0;
 export function timeline(x: any): Timeline {

@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { languageOf } from "@/lib/languages";
+import { styleOf } from "@/lib/styles";
 import { clearDraft, listMemories, type Memory } from "@/lib/library";
 
 export const madeOn = (t: number) => new Date(t).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" });
@@ -51,7 +52,7 @@ function Card({ m }: { m: Memory }) {
           : <span className="grid h-full place-items-center p-8 text-center font-serif text-2xl leading-relaxed text-brown" lang={m.story.language} style={storyFont(m.story.language)}><span className="line-clamp-5">{m.story.body}</span></span>}
       </span>
       <span lang={m.story.language} style={storyFont(m.story.language)} className="mt-4 line-clamp-3 px-1 text-2xl leading-snug">{m.story.title}</span>
-      <span className="mt-1.5 px-1 text-base text-brown">{madeOn(m.created)} · {languageOf(m.story.language)?.name}</span>
+      <span className="mt-1.5 px-1 text-base text-brown">{madeOn(m.created)} · {languageOf(m.story.language)?.name}{styleOf(m.story.style) && ` · ${styleOf(m.story.style)!.name}`}</span>
       <span className="mt-auto px-1 pb-1 pt-3 font-semibold text-terracotta group-hover:underline">{m.film ? "Watch" : m.reading ? "Listen" : "Read"}</span>
     </Link>
   );

@@ -19,7 +19,7 @@ Families run on small stories: the scooter, the last mango, the radio that no lo
 ## What WEAVER does
 
 1. **Remember.** Record up to five minutes, or type. Mixing languages is fine.
-2. **Read.** The memory comes back as a short story. Edit any word, or fix what was misheard and have it written again.
+2. **Read.** Choose how it should be told: heartwarming, cinematic, nostalgic or playful. The memory comes back as a short story. Edit any word, or fix what was misheard and have it written again.
 3. **Listen.** Choose one of 11 languages and a voice. Bulbul v4 Pro performs it, including its sad and happy moments.
 4. **Watch.** Get a real 720×1280 MP4 with the narration, synchronised captions, a title and an ending.
 
@@ -44,10 +44,13 @@ The pictures are cloth appliqué that sews itself together in running stitch, af
 
 A family notices when a story says something that didn't happen. Sarvam 105B is better at spotting an invented detail than at avoiding one, so WEAVER uses that:
 
-1. Write three drafts at once.
-2. Sort every sentence of each draft: from the memory, a feeling, a guess, or invented.
-3. Keep the most truthful draft and replace only the invented sentences.
-4. Check again. A short memory gives a shorter story, not a padded one.
+1. Write three drafts at once, in the style the person chose.
+2. Sort every sentence of each draft: from the memory, a feeling, a guess, or invented. Code also checks that no fact was left out.
+3. Keep the best draft and look at it again from the other side, listing every detail the memory never gave.
+4. Rewrite what was invented and check again. Whatever is still flagged comes out, unless a real fact would go with it.
+5. Check on its own that nobody is made to sound dead or gone when the memory doesn't say so.
+
+A style changes the voice, rhythm and structure (`voices.ts`), never the facts. A short memory gives a shorter story.
 
 It isn't perfect, which is why the story can be edited before anything is narrated.
 

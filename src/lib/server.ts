@@ -15,7 +15,7 @@ export function sarvam() {
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /** Retries only what a retry can fix: rate limits, server errors and dropped connections. */
-export async function withRetry<T>(call: () => Promise<T>, attempts = 5): Promise<T> {
+export async function withRetry<T>(call: () => Promise<T>, attempts = 6): Promise<T> {
   for (let i = 0; ; i++) {
     try { return await call(); }
     catch (e) {
@@ -56,11 +56,20 @@ export function limit(req: Request, name: string, perHour: number) {
   if (hits.size > 5000) hits.clear();
 }
 
+// Sarvam limits how many requests can run at once, so a burst of stories waits its turn here instead of failing.
+let running = 0;
+const waiting: (() => void)[] = [];
+async function inTurn<T>(call: () => Promise<T>): Promise<T> {
+  if (running >= 6) await new Promise<void>((go) => waiting.push(go)); else running++;
+  try { return await call(); }
+  finally { const next = waiting.shift(); if (next) next(); else running--; }
+}
+
 /** Asks Sarvam 105B for JSON that matches a schema. */
 export async function askJson<T>(name: string, schema: Record<string, unknown>, system: string, user: string, temperature = 0.6): Promise<T> {
   for (let tries = 0; ; tries++) {
     try {
-      const res = await withRetry(() => sarvam().chat.completions({
+      const res = await withRetry(() => inTurn(() => sarvam().chat.completions({
         model: "sarvam-105b",
         // Reasoning is off: here it is slower and can use up the whole token budget.
         reasoning_effort: null as never,
@@ -68,7 +77,7 @@ export async function askJson<T>(name: string, schema: Record<string, unknown>, 
         max_tokens: 2600,
         messages: [{ role: "system", content: system }, { role: "user", content: user }],
         response_format: { type: "json_schema", json_schema: { name, schema, strict: true } },
-      }, { timeoutInSeconds: 25 }), 3);
+      }, { timeoutInSeconds: 25 })));
       const choice = res.choices[0];
       if (choice?.finish_reason !== "stop") throw new Error(`sarvam-105b stopped early: ${choice?.finish_reason}`);
       return JSON.parse(choice.message.content ?? "") as T;

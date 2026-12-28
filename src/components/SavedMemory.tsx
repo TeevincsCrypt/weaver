@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { fileName } from "@/lib/client";
 import { languageOf } from "@/lib/languages";
 import { deleteMemory, getMedia, getMemory, sameStory, updateMemory, writeDraft, type Memory } from "@/lib/library";
+import { styleOf } from "@/lib/styles";
 import { AudioPlayer } from "./AudioPlayer";
 import { Cover } from "./Cover";
 import { madeOn, storyFont } from "./Library";
@@ -56,7 +57,7 @@ export function SavedMemory({ id }: { id: string }) {
     <article>
       <Link href="/memories" className="link inline-flex items-center">Back to My memories</Link>
       <h1 lang={story.language} style={storyFont(story.language)} className="mt-3 text-4xl leading-tight sm:text-5xl">{story.title}</h1>
-      <p className="mt-3 text-lg text-brown">{madeOn(m.created)} · {languageOf(story.language)?.name}{voice && ` · Read by ${voice}`}</p>
+      <p className="mt-3 text-lg text-brown">{madeOn(m.created)} · {languageOf(story.language)?.name}{styleOf(story.style) && ` · ${styleOf(story.style)!.name}`}{voice && ` · Read by ${voice}`}</p>
 
       <div className={`mt-8 grid items-start gap-10 ${film ? "md:grid-cols-[minmax(0,20rem)_1fr] md:gap-14" : ""}`}>
         {film && (

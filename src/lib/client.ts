@@ -1,6 +1,7 @@
 "use client";
 import type { LanguageCode } from "./languages";
 import type { CoverDesign } from "./cover";
+import type { StyleId } from "./styles";
 import type { Narration, Story, Timeline } from "./types";
 
 const OFFLINE = "We couldn't reach WEAVER. Check your connection and try again.";
@@ -20,8 +21,8 @@ export const transcribe = async (wav: Blob, signal?: AbortSignal): Promise<strin
   const f = new FormData(); f.append("file", wav, "memory.wav");
   return (await (await post("/api/transcribe", f, signal)).json()).transcript;
 };
-export const writeStory = async (memory: string, language: LanguageCode, signal?: AbortSignal): Promise<{ story: Story; cleaned: string }> =>
-  (await post("/api/story", { memory, language }, signal)).json();
+export const writeStory = async (memory: string, language: LanguageCode, style: StyleId, signal?: AbortSignal): Promise<{ story: Story; cleaned: string }> =>
+  (await post("/api/story", { memory, language, style }, signal)).json();
 export const retell = async (story: Story, language: LanguageCode, signal?: AbortSignal): Promise<Story> =>
   (await (await post("/api/story", { story, language }, signal)).json()).story;
 

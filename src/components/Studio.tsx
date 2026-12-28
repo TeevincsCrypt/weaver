@@ -4,6 +4,7 @@ import Link from "next/link";
 import * as api from "@/lib/client";
 import { LANGUAGES, languageOf, type LanguageCode } from "@/lib/languages";
 import * as library from "@/lib/library";
+import { STYLES, styleOf, type StyleId } from "@/lib/styles";
 import { LIMITS, type Narration, type Story } from "@/lib/types";
 import { AudioPlayer } from "./AudioPlayer";
 import { Cover } from "./Cover";
@@ -21,6 +22,7 @@ export function Studio() {
   const [recordingNow, setRecordingNow] = useState(false);
   const [text, setText] = useState("");
   const [language, setLanguage] = useState<LanguageCode>("en-IN");
+  const [style, setStyle] = useState<StyleId>("heartwarming");
   const [memory, setMemory] = useState("");
   const [story, setStory] = useState<Story | null>(null);
   const [speaker, setSpeaker] = useState(LANGUAGES[0].voices[0].id);
@@ -52,6 +54,7 @@ export function Studio() {
     if (!d) return;
     setText(d.text ?? ""); if (d.text) setMode("write");
     if (d.language && languageOf(d.language)) setLanguage(d.language);
+    const told = styleOf(d.style ?? d.story?.style); if (told) setStyle(told.id);
     if (!d.story || !languageOf(d.story.language)) return;
     setStory(d.story); setMemory(d.memory ?? ""); setSpeaker(languageOf(d.story.language)!.voices[0].id); setStep(1);
     id.current = d.id;
@@ -71,7 +74,7 @@ export function Studio() {
       if (d.resume) setStep((n) => (n === 1 ? 2 : n));
     })().catch(() => { /* The story is still here; it can be read again. */ });
   }, []);
-  useEffect(() => { if (text || story) library.writeDraft({ id: id.current, text, language, memory, story }); }, [text, language, memory, story]);
+  useEffect(() => { if (text || story) library.writeDraft({ id: id.current, text, language, style, memory, story }); }, [text, language, style, memory, story]);
   useEffect(() => () => abort.current?.abort(), []);
 
   const go = (n: number) => { setStep(n); setError(null); window.scrollTo({ top: 0 }); setTimeout(() => heading.current?.focus({ preventScroll: true })); };
@@ -101,14 +104,14 @@ export function Studio() {
       setMemory(said);
       setBusy({ label: "Writing your story", note: said });
     }
-    const r = await api.writeStory(said, language, signal);
+    const r = await api.writeStory(said, language, style, signal);
     await keepNew(r.cleaned, r.story);
     drop(); versions.current = { [language]: r.story };
     setMemory(r.cleaned); setStory(r.story); setSpeaker(languageOf(language)!.voices[0].id); go(1);
   });
 
   const rewrite = () => run({ label: "Writing it again" }, async (signal) => {
-    const r = await api.writeStory(memory.trim(), story!.language, signal);
+    const r = await api.writeStory(memory.trim(), story!.language, style, signal);
     drop(); versions.current = { [r.story.language]: r.story }; setStory(r.story); keep({ story: r.story, memory: r.cleaned });
   });
 
@@ -199,6 +202,7 @@ export function Studio() {
               )}
             </div>
           </div>
+          <div className="mt-9"><StylePicker value={style} onChange={setStyle} /></div>
           <div className="mt-7 flex flex-wrap items-end justify-between gap-5">
             <label className="block w-full sm:w-64"><span className="mb-1.5 block font-medium">Write the story in</span><LanguageSelect value={language} onChange={setLanguage} /></label>
             <button type="button" className="btn w-full sm:w-auto" disabled={!ready || recordingNow} onClick={weave}>Weave my story</button>
@@ -216,12 +220,13 @@ export function Studio() {
             <label htmlFor="body" className="sr-only">Story</label>
             <Grow id="body" value={story.body} max={LIMITS.storyMax} lang={story.language} style={face(story.language)} className="mt-6 text-xl leading-[1.75]" onChange={(v) => edit({ body: v })} />
           </div>
-          <p className="mt-3 text-base text-brown">{words(story.body)} words. Tap the title or story to edit. {unsaved ? "This browser couldn't save it in My memories." : "Saved in My memories on this device."}</p>
+          <p className="mt-3 text-base text-brown">{words(story.body)} words{styleOf(story.style) && `, told in the ${styleOf(story.style)!.name.toLowerCase()} style`}. Tap the title or story to edit. {unsaved ? "This browser couldn't save it in My memories." : "Saved in My memories on this device."}</p>
           <details className="mt-6 border-y-2 border-dashed border-sand py-3">
-            <summary className="min-h-11 cursor-pointer py-2 font-medium">What you told us</summary>
-            <label htmlFor="heard" className="block text-brown">If something was misheard, correct it here and have the story written again.</label>
+            <summary className="min-h-11 cursor-pointer py-2 font-medium">What you told us, and how it's told</summary>
+            <label htmlFor="heard" className="block text-brown">If something was misheard, correct it here. You can choose another style too.</label>
             <textarea id="heard" value={memory} onChange={(e) => setMemory(e.target.value)} maxLength={LIMITS.memoryMax} rows={5} className="field mt-3 resize-y" />
-            <button type="button" className="btn-quiet mb-3 mt-3" disabled={memory.trim().length < LIMITS.memoryMin} onClick={rewrite}>Write the story again</button>
+            <div className="mt-5"><StylePicker value={style} onChange={setStyle} /></div>
+            <button type="button" className="btn-quiet mb-3 mt-5" disabled={memory.trim().length < LIMITS.memoryMin} onClick={rewrite}>Write the story again</button>
           </details>
           <div className="mt-8 flex flex-wrap items-center justify-between gap-4">
             <button type="button" className="link" onClick={startOver}>Start a new story</button>
@@ -301,6 +306,22 @@ export function Studio() {
         </div>
       )}
     </>
+  );
+}
+
+function StylePicker({ value, onChange }: { value: StyleId; onChange: (s: StyleId) => void }) {
+  return (
+    <fieldset>
+      <legend className="mb-2.5 font-medium">How should it be told?</legend>
+      <div className="grid gap-2.5 sm:grid-cols-2">
+        {STYLES.map((s) => (
+          <label key={s.id} className="flex min-h-16 cursor-pointer items-center gap-3 rounded-xl border-2 border-sand px-4 py-2.5 has-checked:border-terracotta has-checked:bg-cream has-focus-visible:outline-3 has-focus-visible:outline-indigo">
+            <input type="radio" name="style" value={s.id} className="h-5 w-5 shrink-0 accent-terracotta outline-none" checked={value === s.id} onChange={() => onChange(s.id)} />
+            <span className="leading-tight"><span className="block font-semibold">{s.name}</span><span className="mt-0.5 block text-base text-brown">{s.what}</span></span>
+          </label>
+        ))}
+      </div>
+    </fieldset>
   );
 }
 

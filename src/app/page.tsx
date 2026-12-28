@@ -34,7 +34,7 @@ export default function Home() {
           <ol className="mt-10 grid gap-10 md:grid-cols-4 md:gap-8">
             {[
               ["Remember", "Record a voice note or type it. Mix languages if that's how you talk."],
-              ["Read", "See it written as a story. Change any word that isn't quite right."],
+              ["Read", "Choose how it's told, from heartwarming to playful, then change any word."],
               ["Listen", "Pick a language and a voice, and hear it told with feeling."],
               ["Watch", "Get a captioned film to send, and keep it in My memories."],
             ].map(([name, what]) => (

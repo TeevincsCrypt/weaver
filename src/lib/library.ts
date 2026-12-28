@@ -2,6 +2,7 @@
 // My memories: every story, its narration and its film, kept in this browser's own IndexedDB. Nothing here is sent anywhere.
 import type { LanguageCode } from "./languages";
 import type { CoverDesign } from "./cover";
+import type { StyleId } from "./styles";
 import type { Narration, SceneName, Story, Timeline } from "./types";
 
 export type Reading = Timeline & { speaker: string; emotions: string[]; story: Story };
@@ -103,7 +104,7 @@ export async function drawThumb(scene: SceneName): Promise<string | undefined> {
 }
 
 /** The story being worked on in this tab. */
-export type Draft = { id?: string; text?: string; language?: LanguageCode; memory?: string; story?: Story | null; resume?: boolean };
+export type Draft = { id?: string; text?: string; language?: LanguageCode; style?: StyleId; memory?: string; story?: Story | null; resume?: boolean };
 const DRAFT = "weaver-draft";
 export const readDraft = (): Draft | null => { try { return JSON.parse(sessionStorage.getItem(DRAFT) ?? "null"); } catch { return null; } };
 export const writeDraft = (d: Draft) => { try { sessionStorage.setItem(DRAFT, JSON.stringify(d)); } catch { /* The draft is a convenience; the page works without it. */ } };
