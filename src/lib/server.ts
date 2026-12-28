@@ -87,3 +87,19 @@ export async function askJson<T>(name: string, schema: Record<string, unknown>, 
     }
   }
 }
+
+/** Asks for plain writing. Translations need this: held to a JSON shape, the model spells the old language out in the new letters. */
+export async function askText(system: string, user: string, temperature = 0.3): Promise<string> {
+  for (let tries = 0; ; tries++) {
+    const res = await withRetry(() => inTurn(() => sarvam().chat.completions({
+      model: "sarvam-105b",
+      reasoning_effort: null as never,
+      temperature: temperature + tries * 0.15,
+      max_tokens: 2600,
+      messages: [{ role: "system", content: system }, { role: "user", content: user }],
+    }, { timeoutInSeconds: 25 })));
+    const choice = res.choices[0], answer = choice?.message.content?.trim();
+    if (choice?.finish_reason === "stop" && answer) return answer;
+    if (tries === 3) throw new Error(`sarvam-105b stopped early: ${choice?.finish_reason}`);
+  }
+}
