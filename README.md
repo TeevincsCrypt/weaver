@@ -2,109 +2,123 @@
 
 **Every memory deserves to be heard.**
 
-WEAVER turns an ordinary memory into a short story you can read, hear and watch in your own Indian language. Say it or type it, and you get a narrated story and a captioned film to send to your family.
+WEAVER turns an ordinary memory into a short story that you can read, hear and watch in your own Indian language. Say it or type it, and you get a narrated story and a captioned film to share with your family.
 
-Built for the Sarvam AI Year-End Hackathon 2026. Main track: **Beta Testers (Bulbul v4 Pro)**. It also fits *Call Family More*.
+**[Try WEAVER](https://tryweaver.vercel.app)** · [Watch a film it made](public/demo/film.mp4)
 
 ![The WEAVER home page](docs/home.jpg)
 
-- **Live app:** https://tryweaver.vercel.app
-- **Demo video:** _add the demo link_
-- **Example film made with WEAVER:** [public/demo/film.mp4](public/demo/film.mp4)
+Built for the **Sarvam AI Year-End Hackathon 2026**. Main track: **Beta Testers (Bulbul v4 Pro)**. It also fits *Call Family More*.
 
-## The problem
+<!-- Demo video: add the link next to "Try WEAVER" above once it is recorded. -->
+
+## Why we built it
 
 Families run on small stories: the scooter, the last mango, the radio that no longer works. Most are told once, in a mix of languages, and never written down. Writing is work, recording feels awkward, and a voice note gets buried in a chat.
 
-## What WEAVER does
+WEAVER does the work in between. You only have to remember.
 
-1. **Remember.** Record up to five minutes, or type. Mixing languages is fine.
-2. **Read.** Choose how it should be told: heartwarming, cinematic, nostalgic or playful. The memory comes back as a short story. Edit any word, or fix what was misheard and have it written again.
-3. **Listen.** Choose one of 11 languages and a voice. Bulbul v4 Pro performs it, including its sad and happy moments.
-4. **Watch.** Get a real 720×1280 MP4 with the narration, synchronised captions, a title and an ending.
+## How it works
 
-![Recording, reading, listening and watching on a phone](docs/phone.jpg)
+1. **Remember.** Speak for up to five minutes, or type. Mixing languages is fine.
+2. **Choose a style.** Heartwarming, cinematic, nostalgic or playful.
+3. **Read.** Your memory comes back as a short story. Change any word you like.
+4. **Listen.** Pick one of 11 languages and a voice, and Bulbul v4 Pro reads it aloud with feeling.
+5. **Watch.** Turn it into a vertical film with captions, ready to download and send.
 
-5. **Give it a cover.** Every narrated story gets cover art made from the things in it. Download it, or ask for a different one.
-6. **Keep.** Every story is saved in **My memories**, where you can read, replay, download, finish or delete it.
+Every narrated story also gets its own **cover**, and everything is saved in **My memories**, so you can come back to it later.
 
-The pictures are cloth appliqué that sews itself together in running stitch, after *kantha*, the embroidery that turned old saris into quilts and often told a family's stories.
+![Choosing a style, reading the story, its cover, the film, and My memories](docs/phone.jpg)
 
-## How it uses Sarvam
+**Languages:** English, Hindi, Bengali, Tamil, Telugu, Marathi, Gujarati, Kannada, Malayalam, Punjabi and Odia.
 
-| Product | Model | Used for |
-| --- | --- | --- |
-| Saaras | `saaras:v4` | Transcribes recordings (code-mixed, language detected). It also listens to the finished narration to get word timings for the captions. |
-| Sarvam 105B | `sarvam-105b` | Cleans up the memory, writes the story, checks it against the memory, retells it in other languages, directs the emotion and picture for each passage, and chooses what goes on the cover. |
-| Bulbul v4 Pro | `bulbul:v4-pro` | Every narration. There is no fallback to another model. |
+The pictures look like cloth being sewn together. They are inspired by *kantha*, the embroidery that turned old saris into quilts and often told a family's stories.
 
-**Content Studio** offers dubbing, voice cloning, speech and transcription, but no API that renders a video from a story. WEAVER therefore draws and encodes its own films.
+## What Sarvam does in WEAVER
 
-### Keeping stories true
+| Sarvam model | What it does here |
+| --- | --- |
+| **Saaras v4** (`saaras:v4`) | Turns your recording into text, even when you mix languages. It also times the captions to the narration. |
+| **Sarvam 105B** (`sarvam-105b`) | Writes the story, checks it against your memory, retells it in other languages, and chooses the emotion, pictures and cover. |
+| **Bulbul v4 Pro** (`bulbul:v4-pro`) | Reads every story aloud. WEAVER never swaps in another voice model. |
 
-A family notices when a story says something that didn't happen. Sarvam 105B is better at spotting an invented detail than at avoiding one, so WEAVER uses that:
+WEAVER draws the films and covers itself, with its own illustrations. They don't come from an image or video model.
 
-1. Write three drafts at once, in the style the person chose.
-2. Sort every sentence of each draft: from the memory, a feeling, a guess, or invented. Code also checks that no fact was left out.
-3. Keep the best draft and look at it again from the other side, listing every detail the memory never gave.
-4. Rewrite what was invented and check again. Whatever is still flagged comes out, unless a real fact would go with it.
-5. Check on its own that nobody is made to sound dead or gone when the memory doesn't say so.
+## Keeping stories true
 
-A style changes the voice, rhythm and structure (`voices.ts`), never the facts. A short memory gives a shorter story.
+A family notices when a story says something that didn't happen. So before you see a story, WEAVER:
 
-It isn't perfect, which is why the story can be edited before anything is narrated.
+1. **Writes three drafts** in the style you chose.
+2. **Checks every sentence** against your memory, and looks for facts that were left out.
+3. **Fixes the best draft**, rewriting or removing what was made up.
+4. **Checks that nobody is made to sound dead or gone** when you never said so.
 
-### What we learned about Bulbul v4 Pro
+A style changes how a story is told, not what happened. This isn't perfect: small invented details still get through sometimes, so please read your story before it is narrated.
 
-Tested on 25 December 2026 by transcribing the audio it returned:
+## Good to know
 
-- `<happy>`, `<sad>`, `<angry>`, `<whisper>`, `[LAUGH]`, `[SIGH]` and `[CRY]` are performed. We checked the five that WEAVER uses in all 11 languages.
-- Many other tags, such as `<warm>`, `<nostalgic>` and `[PAUSE]`, are **read aloud** ("less than warm greater than"), and the `warnings` field stays empty.
-- There are no Malayalam or Odia voices yet, so WEAVER offers neighbouring voices and says so.
-- Requests are limited to 500 characters, and only a few can run at once. WEAVER narrates in short passages, two at a time.
+- **Your memories stay in your browser.** There are no accounts. Stories, audio, films and covers don't follow you to another device, and clearing your browser's data deletes them.
+- **WEAVER keeps no copy on its server.** Your words and recordings are sent to Sarvam to be processed, and temporary files are deleted after each film.
+- **Short memories make short stories.** WEAVER would rather stop early than pad.
+- **Malayalam and Odia have no Bulbul v4 Pro voices of their own yet.** WEAVER offers voices from neighbouring languages, and says so.
 
-## Architecture
+## Run it yourself
 
-```
-Browser                              Next.js server                   Sarvam
-record → 16 kHz WAV pieces (<30 s) → /api/transcribe ───────────────→ Saaras v4
-memory ────────────────────────────→ /api/story ────────────────────→ Sarvam 105B
-story + voice ─────────────────────→ /api/narrate ──────────────────→ 105B, Bulbul v4 Pro, Saaras v4
-story + narration ─────────────────→ /api/video: canvas frames → ffmpeg → MP4
-story → cover drawn in the browser ← /api/cover ─────────────────────→ Sarvam 105B
-```
-
-- Next.js 16, React 19, TypeScript and Tailwind CSS 4.
-- `src/lib/scenes.ts` holds the illustrations, `film.ts` composes each frame, and `render.ts` encodes it.
-- Long jobs stream their progress. The film follows in the same response, so there is no storage to manage.
-- Nothing is kept on the server. Temporary files are deleted after each film.
-- **Covers** are drawn by WEAVER, not by an image model. Sarvam 105B lists the things a story names, and `art.ts` keeps only those whose words really appear in it. `cover.ts` then sews them together from the 40 cloth objects in `motifs.ts`.
-- **My memories** (`src/lib/library.ts`) keeps stories, narrations, films and covers in the browser's IndexedDB. They are private to that browser and need no account, but they don't follow you to another device, and clearing the browser's data deletes them.
-- The API key is only ever read on the server.
-
-## Run it
-
-You need Node.js 20.9 or later, and a Sarvam API key with access to Bulbul v4 Pro.
+You need [Node.js](https://nodejs.org) 20.9 or later, and a [Sarvam API key](https://dashboard.sarvam.ai) with access to Bulbul v4 Pro.
 
 ```bash
+git clone https://github.com/TeevincsCrypt/weaver.git
+cd weaver
 npm install
-cp .env.example .env   # then paste your key after SARVAM_API_KEY=
+cp .env.example .env
+```
+
+Open `.env`, paste your key after `SARVAM_API_KEY=`, then start the app:
+
+```bash
 npm run dev
 ```
 
-Open http://localhost:3000. Recording needs `localhost` or HTTPS.
+Go to http://localhost:3000. To check your key on its own, run `node sarvam.mjs`, which makes one small request.
 
-| Variable | Required | Purpose |
+| Setting | Needed? | What it's for |
 | --- | --- | --- |
-| `SARVAM_API_KEY` | Yes | Your Sarvam API key |
-| `FFMPEG_PATH` | No | Use your own ffmpeg instead of the bundled one |
+| `SARVAM_API_KEY` | Yes | Your Sarvam key. It is only read on the server, so never commit it. |
+| `FFMPEG_PATH` | No | Uses your own ffmpeg instead of the bundled one. |
 
-`node sarvam.mjs` makes one small chat call, to check that your key works.
+**To deploy on Vercel,** import the repository and add `SARVAM_API_KEY` as an environment variable. Making a film can take a minute or two, so the server needs to allow requests of up to 300 seconds. The built-in hourly limits are light, so add stronger ones before sharing your copy widely.
 
-### Deploy
+## For developers
 
-On Vercel, import the repository and add `SARVAM_API_KEY` as an environment variable. Rendering a film is CPU work that can take a minute or two, so the function needs its full 300 seconds (`maxDuration` is already set). The built-in hourly limits are light and per server instance; add stronger ones before sharing the app widely.
+Built with Next.js 16, React 19, TypeScript, Tailwind CSS 4, canvas and ffmpeg.
 
-## Fonts
+| Step | Route | What happens |
+| --- | --- | --- |
+| Remember | `/api/transcribe` | Recording → Saaras v4 → text |
+| Read | `/api/story` | Memory and style → Sarvam 105B → checked story |
+| Listen | `/api/narrate` | Story → 105B adds emotion → Bulbul v4 Pro → Saaras v4 times the captions |
+| Cover | `/api/cover` | Story → 105B picks what belongs on it → drawn in the browser |
+| Watch | `/api/video` | Story and narration → canvas frames → ffmpeg → MP4 |
 
-Tiro and Noto Serif for the stories, Mukta for the interface. All are under the SIL Open Font License.
+Where to look in `src/lib`:
+
+- **Stories:** `story.ts` writes and checks them, and `voices.ts` defines the four styles.
+- **Narration:** `narration.ts`
+- **Films:** `scenes.ts` has the illustrations, `film.ts` lays out each frame, and `render.ts` makes the video.
+- **Covers:** `art.ts` chooses the objects, `motifs.ts` holds the 40 drawings, and `cover.ts` puts them together.
+- **My memories:** `library.ts` saves everything in the browser with IndexedDB.
+
+<details>
+<summary><strong>What we learned about Bulbul v4 Pro</strong></summary>
+
+We tested it on 25 December 2026 by transcribing the audio it returned.
+
+- **These are performed:** `<happy>`, `<sad>`, `<angry>`, `<whisper>`, `[LAUGH]`, `[SIGH]` and `[CRY]`. We checked the five that WEAVER uses in all 11 languages.
+- **Many others are read aloud:** `<warm>`, `<nostalgic>` and `[PAUSE]` come out as words ("less than warm greater than"), and the `warnings` field stays empty.
+- **Limits:** a request can hold 500 characters, and only a few can run at once. WEAVER narrates in short passages, two at a time.
+
+</details>
+
+## Credits
+
+Fonts: Tiro and Noto Serif for the stories, Mukta for the interface, all under the SIL Open Font License.
